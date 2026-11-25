@@ -6,6 +6,28 @@
   "installCommand": "pnpm install",
   "rewrites": [
     {
+      "source": "/invite/:code",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawl|spider|facebookexternalhit|whatsapp|telegram|twitter|slack|discord|preview).*"
+        }
+      ],
+      "destination": "/api/invite?code=:code"
+    },
+    {
+      "source": "/invite",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawl|spider|facebookexternalhit|whatsapp|telegram|twitter|slack|discord|preview).*"
+        }
+      ],
+      "destination": "/api/invite"
+    },
+    {
       "source": "/((?!downloads/|assets/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }

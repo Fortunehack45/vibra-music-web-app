@@ -12,9 +12,10 @@ import type { ArtworkColor } from '@/lib/artworkColor';
 import { usePageTint } from '@/lib/usePageTint';
 import { ArtistSkeleton } from '@/skeletons/PageSkeletons';
 
-function luminance(color: string): number {
+function luminance(color: string | null | undefined): number {
+  if (!color || typeof color !== 'string' || !color.startsWith('#') || color.length < 7) return 0.5;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
 }
 
 /**
@@ -69,6 +70,23 @@ export default function ArtistPage() {
   );
   usePageTint(tint);
 
+  const playColors = useMemo<CSSProperties | undefined>(() => {
+    if (!apple) return undefined;
+    const fill = apple.keyColor || '#ffffff';
+    const fillLum = luminance(fill);
+    let glyph: string;
+    if (fillLum > 0.5) {
+      const bgLum = luminance(apple.background);
+      glyph = bgLum < 0.4 ? apple.background : '#121212';
+    } else {
+      glyph = '#ffffff';
+    }
+    return {
+      '--play-fill': fill,
+      '--play-glyph': glyph,
+    } as CSSProperties;
+  }, [apple]);
+
   if (missing) return <NeedsExtension />;
   if (artist.isError) return <LoadError error={artist.error} onRetry={() => void artist.refetch()} />;
   if (!artist.data) return <ArtistSkeleton />;
@@ -104,18 +122,12 @@ export default function ArtistPage() {
           <button
             // The 56px key-colour play button.
             className="mt-2.5 grid size-14 place-items-center rounded-full bg-(--play-fill,var(--keyColorBG)) text-(--play-glyph,#fff) shadow-[0_2px_6px_-4px_#0006,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:scale-[1.04]"
-            // Apple's fill for the Play circle, with the triangle in the page's colour,
-            // as the phone cuts it out of the circle; white without a key colour.
-            style={
-              apple
-                ? ({ '--play-fill': apple.keyColor ?? '#ffffff', '--play-glyph': apple.background } as CSSProperties)
-                : undefined
-            }
+            style={playColors}
             aria-label={`Play ${data.name}`}
             disabled={!data.topSongs.length}
             onClick={() => playList(data.topSongs, 0, { source: topSongs })}
           >
-            <PlayIcon size={26} />
+            <PlayIcon size={26} className="translate-x-0.5" />
           </button>
           {!apple && appleUngranted.length > 0 && (
             // The lyrics panel's permission notice, as a pill over the photograph.
