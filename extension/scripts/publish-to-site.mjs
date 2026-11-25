@@ -40,11 +40,10 @@ for (const [browser, folder] of Object.entries(builds)) {
   }
   version = manifest.version;
 
-  // The version in brackets, on the zip and the folder inside it: "vibramusic-extension-chrome (0.4.3)".
   const parent = `vibramusic-extension-${browser} (${manifest.version})`;
   const entries = {};
   for (const file of filesUnder(root)) {
-    entries[`${parent}/${relative(root, file).split(sep).join('/')}`] = readFileSync(file);
+    entries[relative(root, file).split(sep).join('/')] = readFileSync(file);
   }
   const name = `${parent}.zip`;
   const zipBytes = zipSync(entries, { level: 9 });
