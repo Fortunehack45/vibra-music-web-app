@@ -21,7 +21,7 @@ export const settingsUi = {
   rowText: 'flex flex-col gap-0.5',
   rowDetail: 'type-callout text-secondary',
   value: 'inline-flex items-center gap-1.5 text-right type-body-reduced text-secondary',
-  dot: 'size-2 rounded-full bg-green',
+  dot: 'size-2 rounded-full bg-key',
 
   /** Download rows: browser logo, title and detail, chevron. */
   download:
@@ -46,7 +46,7 @@ export const settingsUi = {
   inlineLink: 'text-key',
 
   switch: [
-    'relative h-[22px] w-[38px] flex-none cursor-pointer appearance-none rounded-[11px] bg-quaternary transition-[background-color] duration-200 checked:bg-green',
+    'relative h-[22px] w-[38px] flex-none cursor-pointer appearance-none rounded-[11px] bg-quaternary transition-[background-color] duration-200 checked:bg-key',
     'after:absolute after:top-0.5 after:left-0.5 after:size-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgb(0_0_0/0.3)] after:transition-[translate] after:duration-200 checked:after:translate-x-4',
   ].join(' '),
   input: field,

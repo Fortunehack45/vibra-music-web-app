@@ -253,7 +253,7 @@ function InParty() {
             </span>
             <span className={settingsUi.value}>
               {m.isHost && <Crown size={14} aria-label="Host" />}
-              <span className="size-2 rounded-full bg-quaternary data-on:bg-green" data-on={m.connected || undefined} title={m.connected ? 'Connected' : 'Reconnecting'} />
+              <span className="size-2 rounded-full bg-quaternary data-on:bg-key" data-on={m.connected || undefined} title={m.connected ? 'Connected' : 'Reconnecting'} />
               {isHost && m.memberId !== state.you?.memberId && (
                 <button className={settingsUi.inlineButton} onClick={() => party.kick(m.memberId)} title="Remove from the party">
                   <UserMinus size={13} />
