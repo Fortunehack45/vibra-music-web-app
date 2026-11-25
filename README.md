@@ -63,7 +63,7 @@ Then builds the web app into `app/dist/`.
 
 | Variable | Where | Default | Description |
 |---|---|---|---|
-| `VIBRA_SITE_ORIGINS` | extension build | `https://vibramusic.store,https://web.vibramusic.store,http://localhost:5173` | Comma-separated origins the extension serves |
+| `VIBRA_SITE_ORIGINS` | extension build | `https://app.vibramusic.store,https://vibramusic.store,https://web.vibramusic.store,http://localhost:5173` | Comma-separated origins the extension serves |
 | `VIBRA_STORE_BUILD=1` | extension build | `0` | Excludes dev key for Chrome Web Store upload |
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`.env.local`) | Pinned dev key ID | Extension ID for store builds |
 | `VITE_ANDROID_APP_URL` | app (`.env.local`) | GitHub releases URL | Link to official Android APK release |
