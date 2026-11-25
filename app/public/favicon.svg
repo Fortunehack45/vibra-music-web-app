@@ -5,8 +5,8 @@
 </g>
 <defs>
 <linearGradient id="paint0_linear_vibra" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FB5C74"/>
-<stop offset="1" stop-color="#FA233B"/>
+<stop stop-color="#5E0E5E"/>
+<stop offset="1" stop-color="#B62BBA"/>
 </linearGradient>
 </defs>
 </svg>
