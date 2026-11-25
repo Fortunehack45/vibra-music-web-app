@@ -39,8 +39,8 @@ import {
 /** Empty only in a dev build run without VITE_PARTY_SERVER_URL; parties then need a custom server. */
 export const DEFAULT_SERVER = sanitizeServerUrl(config.partyServerUrl) ?? '';
 export const MAX_UPCOMING = 25;
-const PING_INTERVAL_MS = 15_000;
-const REPORT_INTERVAL_MS = 10_000;
+const PING_INTERVAL_MS = 5_000;
+const REPORT_INTERVAL_MS = 5_000;
 const KICK_BLOCK_MS = 24 * 60 * 60 * 1000;
 const ACTIVITY_LIMIT = 100;
 /** Failed connects in a row before asking the server whether the membership still exists. */
@@ -190,7 +190,13 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
 function adoptMembership(base: string, membership: PartyMembership): string {
   token = membership.token;
   server = base;
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code: membership.code, token, server }));
+  const sessionData = JSON.stringify({ code: membership.code, token, server });
+  try {
+    sessionStorage.setItem(SESSION_KEY, sessionData);
+    localStorage.setItem(SESSION_KEY, sessionData);
+  } catch {
+    // Ignore storage quota errors
+  }
   clock.reset();
   const party = snapshotOf(membership.party);
   useParty.setState({
@@ -278,9 +284,15 @@ export async function leaveParty(): Promise<void> {
   const held = token;
   const base = server;
   disconnect();
+  stopBackgroundHeartbeat();
   token = null;
   server = null;
-  sessionStorage.removeItem(SESSION_KEY);
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignore storage errors
+  }
   clock.reset();
   useParty.setState({ ...IDLE, activity: useParty.getState().activity });
   if (code && held && base) await releaseSlot(base, code, held);
@@ -290,14 +302,20 @@ export async function leaveParty(): Promise<void> {
 export function resumeSession(): void {
   if (useParty.getState().code) return;
   try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as { code: string; token: string; server: string } | null;
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+    const saved = JSON.parse(raw ?? 'null') as { code: string; token: string; server: string } | null;
     if (!saved?.code || !saved.token || !saved.server) return;
     token = saved.token;
     server = saved.server;
     useParty.setState({ ...IDLE, code: saved.code, connection: 'connecting' });
     connect();
   } catch {
-    sessionStorage.removeItem(SESSION_KEY);
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // Ignore
+    }
   }
 }
 
@@ -388,6 +406,51 @@ export function msUntilStart(): number {
 
 let loopId = 0;
 let timers: ReturnType<typeof setTimeout>[] = [];
+let heartbeatWorker: Worker | null = null;
+
+function startBackgroundHeartbeat(): void {
+  if (typeof Worker === 'undefined') return;
+  try {
+    if (!heartbeatWorker) {
+      const workerCode = `
+        var t = null;
+        self.onmessage = function(e) {
+          if (e.data === 'start') {
+            if (!t) t = setInterval(function() { self.postMessage('tick'); }, 5000);
+          } else if (e.data === 'stop') {
+            if (t) { clearInterval(t); t = null; }
+          }
+        };
+      `;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      heartbeatWorker = new Worker(URL.createObjectURL(blob));
+      heartbeatWorker.onmessage = () => {
+        if (socket?.readyState === WebSocket.OPEN) {
+          ping();
+          report();
+        } else if (useParty.getState().code && token && server) {
+          // Reconnect if socket dropped in background
+          connect();
+        }
+      };
+    }
+    heartbeatWorker.postMessage('start');
+  } catch {
+    // Web Workers disabled or blocked; regular setInterval remains active
+  }
+}
+
+function stopBackgroundHeartbeat(): void {
+  if (heartbeatWorker) {
+    try {
+      heartbeatWorker.postMessage('stop');
+      heartbeatWorker.terminate();
+    } catch {
+      // Ignore
+    }
+    heartbeatWorker = null;
+  }
+}
 
 function clearTimers() {
   timers.forEach(clearTimeout);
@@ -397,6 +460,7 @@ function clearTimers() {
 function disconnect(): void {
   loopId++;
   clearTimers();
+  stopBackgroundHeartbeat();
   const s = socket;
   socket = null;
   if (s && s.readyState <= WebSocket.OPEN) s.close(1000, 'left');
@@ -426,6 +490,8 @@ function connect(): void {
       for (let i = 0; i < 4; i++) timers.push(setTimeout(ping, i * 300));
       timers.push(setInterval(ping, PING_INTERVAL_MS) as unknown as ReturnType<typeof setTimeout>);
       timers.push(setInterval(report, REPORT_INTERVAL_MS) as unknown as ReturnType<typeof setTimeout>);
+      // Start background worker so timers are never throttled when tab is hidden
+      startBackgroundHeartbeat();
     };
     ws.onmessage = (event) => {
       if (id === loopId) onFrame(String(event.data));
@@ -448,23 +514,52 @@ function connect(): void {
   open();
 }
 
+// Immediate reconnection when returning to tab, focusing, or regaining internet
+if (typeof window !== 'undefined') {
+  const onWake = () => {
+    const state = useParty.getState();
+    if (!state.code || !token || !server) return;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      connect();
+    } else {
+      ping();
+      report();
+    }
+  };
+  window.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') onWake();
+  });
+  window.addEventListener('focus', onWake);
+  window.addEventListener('online', onWake);
+}
+
 /**
  * A browser can't read why a handshake failed, so after a few failed opens
  * the server is asked whether this membership still exists. A party the
  * server has forgotten (a restart, a sweep) is left rather than redialled forever.
  */
+let consecutive404s = 0;
 async function checkMembership(): Promise<void> {
   const { code } = useParty.getState();
   if (!code || !token || !server) return;
   try {
     const response = await fetch(`${server}/api/parties/${code}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (response.status === 401 || response.status === 404) {
+    if (response.status === 401) {
       const why = await errorOf(response);
       await leaveParty();
-      useParty.setState({ error: why.status === 404 ? 'That party has ended.' : why.message });
+      useParty.setState({ error: why.message });
+    } else if (response.status === 404) {
+      // Allow 2 retries before concluding the party has genuinely ended
+      if (++consecutive404s >= 2) {
+        consecutive404s = 0;
+        await leaveParty();
+        useParty.setState({ error: 'That party has ended.' });
+      }
+    } else if (response.ok) {
+      consecutive404s = 0;
     }
   } catch {
-    // Unreachable: keep trying.
+    // Unreachable: keep trying without destroying session.
   }
 }
 
@@ -474,7 +569,11 @@ function ping(): void {
 
 function report(): void {
   const position = partyPositionMs();
-  if (position === null) return;
+  if (position === null) {
+    // Send an active heartbeat even when queue/playback is empty so the host presence never drops out
+    send({ type: 'report', positionMs: 0, isPlaying: false });
+    return;
+  }
   send({ type: 'report', positionMs: Math.round(position), isPlaying: useParty.getState().playback.isPlaying });
 }
 

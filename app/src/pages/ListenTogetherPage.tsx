@@ -45,6 +45,14 @@ export default function ListenTogetherPage() {
   const state = useParty();
   const signedIn = useSignedIn();
 
+  useEffect(() => {
+    if (inviteCode) {
+      document.title = `Join Party ${inviteCode} • Vibra Music`;
+    } else {
+      document.title = 'Listen Together • Vibra Music';
+    }
+  }, [inviteCode]);
+
   return (
     <div className={settingsUi.centered}>
       <PageHeader title="Listen Together" />

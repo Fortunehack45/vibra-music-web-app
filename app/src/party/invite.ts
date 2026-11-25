@@ -1,10 +1,11 @@
 /**
- * Party invites (JamInviteLink.kt): `https://vibramusic.store/invite/<CODE>`,
+ * Party invites (JamInviteLink.kt): `https://app.vibramusic.store/invite/<CODE>`,
  * optionally `?server=<custom server>`, and `vibramusic://party/<CODE>`. On the
  * web the first is a route of this app (`/invite/:code`).
  */
 
-export const INVITE_ORIGIN = 'https://vibramusic.store';
+export const INVITE_ORIGIN = 'https://app.vibramusic.store';
+export const LEGACY_INVITE_ORIGIN = 'https://vibramusic.store';
 export const CODE_LENGTH = 6;
 
 /** Letters and digits only, upper case; null unless it's six of them. */
