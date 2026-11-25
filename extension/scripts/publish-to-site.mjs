@@ -47,7 +47,9 @@ for (const [browser, folder] of Object.entries(builds)) {
     entries[`${parent}/${relative(root, file).split(sep).join('/')}`] = readFileSync(file);
   }
   const name = `${parent}.zip`;
-  writeFileSync(join(target, name), zipSync(entries, { level: 9 }));
+  const zipBytes = zipSync(entries, { level: 9 });
+  writeFileSync(join(target, name), zipBytes);
+  writeFileSync(join(target, `vibramusic-extension-${browser}.zip`), zipBytes);
   files[browser] = name;
   console.log(`${folder} -> app/public/downloads/${name} (${parent}/, v${version})`);
 }
