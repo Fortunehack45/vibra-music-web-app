@@ -4,10 +4,9 @@
   "buildCommand": "pnpm run build:site",
   "outputDirectory": "app/dist",
   "installCommand": "pnpm install",
-  "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/((?!assets/|downloads/|icon/|favicon|robots|sitemap).*|.*\\..*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
