@@ -1,4 +1,4 @@
-import { Maximize2 } from 'lucide-react';
+import { Loader2, Maximize2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -167,6 +167,11 @@ export function Lcd() {
         )}
         {status === 'error' ? (
           <span className="truncate type-callout-medium text-key">{error}</span>
+        ) : status === 'buffering' ? (
+          <span className="inline-flex items-center gap-1.5 truncate type-callout-medium text-key">
+            <Loader2 size={11} className="animate-spin text-key flex-none" />
+            Reconnecting audio…
+          </span>
         ) : (
           <span className="truncate type-callout-medium text-secondary">
             {artist ? <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} /> : status === 'loading' ? 'Loading…' : ''}

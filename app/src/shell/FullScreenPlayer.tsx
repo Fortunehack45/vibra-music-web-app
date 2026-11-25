@@ -1,6 +1,7 @@
-import { Maximize, Minimize, X } from 'lucide-react';
+import { Loader2, Maximize, Minimize, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
+import { useParty } from '@/party/listenTogether';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -148,6 +149,8 @@ export function FullScreenPlayer() {
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   const setFullScreen = useUi((s) => s.setFullScreen);
   const video = useHasVideo(nowPlaying?.videoId);
+  const partyCode = useParty((s) => s.code);
+  const partyConnecting = useParty((s) => s.connection === 'connecting');
   // The right-hand column: the lyrics, Up Next, or nothing. Lyrics toggle bottom left, Up Next bottom right.
   // A music video opens on its own, without the lyrics.
   const [panel, setPanel] = useState<'lyrics' | 'queue' | null>(() =>
@@ -255,6 +258,18 @@ export function FullScreenPlayer() {
       <button ref={close} className={`${corner} top-4 left-5`} aria-label="Close" onClick={() => setFullScreen(false)}>
         <X size={20} />
       </button>
+      {partyCode && (
+        <div className={`absolute top-4 left-1/2 -translate-x-1/2 z-1${hidden} flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3.5 py-1 text-xs text-white/90 backdrop-blur-md transition-opacity`}>
+          <Users size={13} className="text-key" />
+          <span>Party {partyCode}</span>
+          {partyConnecting && (
+            <span className="flex items-center gap-1 font-medium text-key">
+              <Loader2 size={11} className="animate-spin text-key" />
+              <span>Reconnecting…</span>
+            </span>
+          )}
+        </div>
+      )}
       {/* The music video's quality, just inside the full-screen button. */}
       {video && (
         <VideoQuality className={`absolute top-[18px] z-1${hidden}${document.fullscreenEnabled ? ' right-15' : ' right-5'}`} />

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { resumeSession } from '@/party/listenTogether';
+import { Loader2, WifiOff } from 'lucide-react';
+import { party, resumeSession, useParty } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
 import { useDiscordPresence } from '@/playback/discordPresence';
 import { startHistoryReporting } from '@/playback/historyReporting';
@@ -21,6 +22,34 @@ const mobile = isMobileBrowser();
 
 // It carries am-lyrics; loaded the first time it opens, as the side panel's lyrics are.
 const FullScreenPlayer = lazy(() => import('./FullScreenPlayer').then((m) => ({ default: m.FullScreenPlayer })));
+
+function PartyReconnectingPill() {
+  const partyState = useParty();
+  if (!partyState.code || partyState.connection === 'live') return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-auto fixed bottom-[calc(var(--player-pill-height)+var(--player-bottom-offset)+14px)] left-1/2 -translate-x-1/2 z-(--z-web-chrome) flex items-center gap-2.5 rounded-full border border-key/40 bg-[rgba(24,24,27,0.85)] px-4 py-2 text-white shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-fade-in"
+    >
+      {partyState.connection === 'connecting' ? (
+        <Loader2 size={15} className="animate-spin text-key flex-none" />
+      ) : (
+        <WifiOff size={15} className="text-red-400 flex-none" />
+      )}
+      <span className="type-callout-emphasized text-sm">
+        {partyState.connection === 'connecting' ? 'Reconnecting to Listen Together…' : 'Party disconnected'}
+      </span>
+      <button
+        className="ml-1 rounded-full bg-key px-3 py-1 text-xs font-semibold text-white shadow-sm hover:opacity-90 active:scale-95 transition-all"
+        onClick={() => party.reconnect()}
+      >
+        Reconnect
+      </button>
+    </div>
+  );
+}
 
 /**
  * The app frame (report §1): glass sidebar, the scrolling page, the floating
@@ -88,6 +117,7 @@ export function AppShell() {
           </div>
         </main>
         <PlayerBar />
+        <PartyReconnectingPill />
         <SidePanel />
       </div>
       {banner}

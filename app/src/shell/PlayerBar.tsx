@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Users } from 'lucide-react';
+import { PrefetchLink } from '@/components/PrefetchLink';
+import { useParty } from '@/party/listenTogether';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -43,6 +46,8 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat);
   const { togglePlay, next, previous, toggleShuffle, cycleRepeat } = usePlayer.getState();
   const [volumeOpen, setVolumeOpen] = useState(false);
+  const partyCode = useParty((s) => s.code);
+  const partyConnecting = useParty((s) => s.connection === 'connecting');
 
   return (
     // The side panel overlays the page; the pill re-centres in what's left.
@@ -94,6 +99,19 @@ export function PlayerBar() {
         >
           <FavoriteButton videoId={videoId} className={fading} />
           {track && <TrackMenu track={track} className={fading} placement="above-end" />}
+          {partyCode && (
+            <PrefetchLink
+              to="/listen-together"
+              className={`${fading} relative flex items-center justify-center`}
+              aria-label="Listen Together Party"
+              title={partyConnecting ? 'Listen Together (Reconnecting…)' : `Listen Together Party (${partyCode})`}
+            >
+              <Users size={18} className="text-key" />
+              {partyConnecting && (
+                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-key animate-ping" />
+              )}
+            </PrefetchLink>
+          )}
           {/* Always here: the panel itself says whether this track has lyrics, and from where. */}
           <button className={fading} aria-label="Lyrics" aria-pressed={sidePanel === 'lyrics'} onClick={() => toggleSidePanel('lyrics')}>
             {sidePanel === 'lyrics' ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}

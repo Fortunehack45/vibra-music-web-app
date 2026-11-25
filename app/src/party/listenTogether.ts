@@ -374,6 +374,7 @@ export const party = {
   kick: (memberId: string) => control('kick', { memberId }),
   setAutoplay: (enabled: boolean) => control('setAutoplay', { enabled }),
   setHostOnlyControl: (enabled: boolean) => control('setHostOnlyControl', { enabled }),
+  reconnect: () => connect(),
 };
 
 // ---- The playhead ------------------------------------------------------------------

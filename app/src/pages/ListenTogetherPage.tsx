@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, Copy, Crown, LogOut, UserMinus } from 'lucide-react';
+import { Check, Copy, Crown, Loader2, LogOut, UserMinus, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
@@ -202,6 +202,60 @@ function Avatar({ name, url, large = false }: { name: string; url: string | null
   );
 }
 
+function ConnectionStatusBadge({
+  connection,
+  clockSynced,
+  roundTripMs,
+  onReconnect,
+}: {
+  connection: 'idle' | 'connecting' | 'live' | 'offline';
+  clockSynced: boolean;
+  roundTripMs: number;
+  onReconnect: () => void;
+}) {
+  if (connection === 'connecting') {
+    return (
+      <div className="mt-1 flex items-center gap-2.5 rounded-full border border-key/40 bg-key/10 px-4 py-1.5 type-callout-emphasized text-key backdrop-blur-md">
+        <Loader2 size={14} className="animate-spin text-key flex-none" />
+        <span>Reconnecting to session…</span>
+        <button
+          className="ml-1 rounded-full bg-key px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm hover:opacity-90 active:scale-95 transition-all"
+          onClick={onReconnect}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (connection === 'offline') {
+    return (
+      <div className="mt-1 flex items-center gap-2.5 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-1.5 type-callout-emphasized text-red-400 backdrop-blur-md">
+        <WifiOff size={14} className="text-red-400 flex-none" />
+        <span>Disconnected</span>
+        <button
+          className="ml-1 rounded-full bg-red-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm hover:opacity-90 active:scale-95 transition-all"
+          onClick={onReconnect}
+        >
+          Reconnect
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-1 inline-flex items-center gap-2 rounded-full border border-quaternary bg-quinary/80 px-3.5 py-1 type-footnote text-secondary backdrop-blur-sm">
+      <span className="relative flex size-2 items-center justify-center">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-key opacity-50" />
+        <span className="relative inline-flex size-2 rounded-full bg-key" />
+      </span>
+      <span>
+        {clockSynced ? `In sync · ${roundTripMs} ms round trip` : 'Measuring the clock…'}
+      </span>
+    </div>
+  );
+}
+
 function InParty() {
   const state = useParty();
   const navigate = useNavigate();
@@ -216,28 +270,26 @@ function InParty() {
     return () => clearTimeout(t);
   }, [copied]);
 
-  const status =
-    state.connection === 'live'
-      ? state.clockSynced
-        ? `In sync · ${state.roundTripMs} ms round trip`
-        : 'Measuring the clock…'
-      : state.connection === 'connecting'
-        ? 'Reconnecting…'
-        : 'Offline';
-
   return (
     <>
       <div className={invite}>
         <p className={inviteCode}>{state.code}</p>
-        <p className={settingsUi.footer}>{status}</p>
-        <button
-          className="inline-flex items-center gap-1.5 rounded-pill bg-quaternary px-3.5 py-1.5 type-callout-emphasized"
-          onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}
-          title={link}
-        >
-          {copied ? <Check size={15} /> : <Copy size={15} />}
-          {copied ? 'Copied' : 'Copy Invite Link'}
-        </button>
+        <ConnectionStatusBadge
+          connection={state.connection}
+          clockSynced={state.clockSynced}
+          roundTripMs={state.roundTripMs}
+          onReconnect={() => party.reconnect()}
+        />
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            className="inline-flex items-center gap-1.5 rounded-pill bg-quaternary hover:bg-quaternary/80 px-3.5 py-1.5 type-callout-emphasized transition-colors"
+            onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}
+            title={link}
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Copied' : 'Copy Invite Link'}
+          </button>
+        </div>
       </div>
 
       <h2 className={settingsUi.sectionHeader}>
@@ -252,8 +304,20 @@ function InParty() {
               {m.memberId === state.you?.memberId && <span className="text-secondary"> (you)</span>}
             </span>
             <span className={settingsUi.value}>
-              {m.isHost && <Crown size={14} aria-label="Host" />}
-              <span className="size-2 rounded-full bg-quaternary data-on:bg-key" data-on={m.connected || undefined} title={m.connected ? 'Connected' : 'Reconnecting'} />
+              {m.isHost && <Crown size={14} className="text-key" aria-label="Host" />}
+              {m.connected ? (
+                <span className="relative flex size-2" title="Connected">
+                  <span className="relative inline-flex size-2 rounded-full bg-key" />
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-quaternary/80 px-2 py-0.5 type-caption-2 text-secondary"
+                  title="Reconnecting to session"
+                >
+                  <Loader2 size={10} className="animate-spin text-key" />
+                  <span>Reconnecting</span>
+                </span>
+              )}
               {isHost && m.memberId !== state.you?.memberId && (
                 <button className={settingsUi.inlineButton} onClick={() => party.kick(m.memberId)} title="Remove from the party">
                   <UserMinus size={13} />
