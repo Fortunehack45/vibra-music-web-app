@@ -73,16 +73,17 @@ export function AppShell() {
   const fullScreen = useUi((s) => s.fullScreen);
 
   let banner = null;
-  if (mobile) {
+  if (mobile && extension.state !== 'present' && !bannerDismissed) {
     banner = (
       <Banner
         title="Vibra Music is better in the app."
-        detail="Phone browsers can’t run the Vibra Music Extension. The Android app has everything."
+        detail="Phone browsers can’t run the Vibra Music Extension (except extension-ready browsers like Mises). The Android app has everything."
         action={
           <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
             Get the App
           </a>
         }
+        onDismiss={dismissBanner}
       />
     );
   } else if (extension.state === 'missing' && !bannerDismissed) {

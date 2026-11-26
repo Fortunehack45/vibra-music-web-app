@@ -52,11 +52,12 @@ export function PlayerBar() {
   return (
     // The side panel overlays the page; the pill re-centres in what's left.
     <div
-      className="pointer-events-none absolute right-0 bottom-(--player-bottom-offset) left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex justify-center px-5 transition-[padding-inline-end] duration-(--duration-panel) ease-panel data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)] max-sm:hidden"
+      className="pointer-events-none absolute right-0 bottom-(--player-bottom-offset) max-sm:bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-(--web-navigation-width) max-sm:left-0 z-[calc(var(--z-web-chrome)-1)] flex justify-center px-5 max-sm:px-3 transition-[padding-inline-end] duration-(--duration-panel) ease-panel data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)]"
       data-panel-open={sidePanel !== null}
     >
+      {/* Desktop Player Pill */}
       <div
-        className="glass-pill group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(668px,100%)] grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center rounded-pill px-4"
+        className="glass-pill group/pill pointer-events-auto relative hidden sm:grid h-(--player-pill-height) w-[min(668px,100%)] grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center rounded-pill px-4"
         role="region"
         aria-label="Player"
       >
@@ -127,6 +128,38 @@ export function PlayerBar() {
           <VolumeControl open={volumeOpen} onOpen={() => setVolumeOpen(true)} className={action} />
         </div>
       </div>
+
+      {/* Mobile Player Pill (compact, touch-friendly, zero overlap) */}
+      {hasTrack && (
+        <div
+          className="glass-pill pointer-events-auto relative flex sm:hidden h-(--player-pill-height) w-[min(540px,100%)] items-center justify-between rounded-pill px-3 shadow-2xl"
+          role="region"
+          aria-label="Mobile Player"
+        >
+          <div className="h-full min-w-0 flex-1 pr-2">
+            <Lcd />
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              className="grid size-9 place-items-center rounded-full bg-white text-black active:scale-95 transition shadow-sm disabled:opacity-40"
+              disabled={!hasTrack}
+              aria-label={playing ? 'Pause' : 'Play'}
+              onClick={togglePlay}
+            >
+              {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+            </button>
+            <button
+              className="grid size-8 place-items-center rounded-full text-secondary hover:text-primary active:scale-95 transition disabled:opacity-40"
+              disabled={!hasTrack || !hasNext}
+              aria-label="Next"
+              onClick={next}
+            >
+              <ForwardIcon size={20} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
